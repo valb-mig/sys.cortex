@@ -14,10 +14,11 @@ The nervous system of a personal data folder. sys.cortex serves a [data.cortex](
 ## What it does
 
 - Loads the data folder into memory and validates every file against the folder's own JSON Schemas. A broken file never replaces the last good copy.
-- Serves it over HTTP on `127.0.0.1`, one token per client. Private projects only reach clients marked private.
+- Serves it over HTTP on `127.0.0.1`, one token per client. Private projects, and private repos of public projects, only reach clients marked private.
 - Publishes `cortex.read.<subject>` for every read, with the client name, and `cortex.changed.<subject>` when a file changes. Events are kept for 30 days in the `CORTEX` JetStream stream.
 - Optionally keeps a public copy in a git repository, for public sites that should never reach the API or the broker.
 - Relays live state (now playing) from local apps to a public site, after checking it.
+- Collects GitHub data of your repos into the data folder once a day.
 
 ## Install
 
@@ -65,6 +66,8 @@ Restart after editing: `systemctl --user restart sys-cortex`.
 | `GET /projects/:slug/icon` | Icon image |
 | `GET /projects/:slug/cover` | Cover image |
 | `GET /projects/:slug/shots/:file` | Screenshot |
+| `GET /repos` | Repos the client can see, with GitHub data |
+| `GET /repos/<repo>/icon`, `GET /repos/<org>/<repo>/shots/:file` | Repo images |
 | `GET /live/:name` | Last live state, like `music` |
 | `GET /protocols` | Protocols with their topic and stack names |
 | `GET /protocols/:name` | One protocol with every topic |
@@ -89,7 +92,7 @@ cortex tail read projects/corvo  # reads of one project
 
 ## Public copy
 
-When `CORTEX_PUBLIC_REPO` is set, every commit in the data folder publishes its public part to that repository, served as static files (GitHub Pages, for example). Only what is committed goes out, never work in progress, and only public projects. Protocols stay private.
+When `CORTEX_PUBLIC_REPO` is set, every commit in the data folder publishes its public part to that repository, served as static files (GitHub Pages, for example). Only what is committed goes out, never work in progress, and only public projects with their public repos. Protocols stay private.
 
 ```
 me.json                  profile, links, stack and about
@@ -97,6 +100,8 @@ projects.json            public projects
 featured.json            featured projects, in order
 projects/<slug>.json     one project, same shape as the API
 projects/<slug>/…        icon, cover and shots
+repos.json               public repos, with GitHub data
+repos/<repo>/…           repo images, also repos/<org>/<repo>/…
 ```
 
 Asset URLs are absolute, built from `CORTEX_PUBLIC_URL`. Each publish force-pushes a single commit, so the repository holds no history: a project made private is gone on the next publish. Nothing is pushed when the public part did not change, failed pushes retry after 1, 5 and 15 minutes, and every publish fires `cortex.published.public`.
@@ -110,6 +115,14 @@ deploy/install.sh
 ```
 
 The installer creates an SSH key in `~/.config/sys-cortex/public.key`, pins GitHub's host keys and prints the public key. Add it to the repository as a deploy key with write access: it reaches that repository only.
+
+## Repos
+
+`cortex collect` reads every repo you own, plus those of the orgs in `CORTEX_GITHUB_ORGS` (comma separated), in one GraphQL query per owner, and writes `repos/<public|private>/[<org>/]<repo>/gen/github.json`: stars, forks, watchers, open issues, license, languages in bytes, topics, latest release and CI state of the default branch. Forks and repos whose name starts with a dot are left out.
+
+GitHub decides public or private: when a repo flips, or is renamed or moved between your accounts, its whole folder moves with it, hand files and images included. A repo gone from GitHub loses its `gen/` data and keeps whatever you wrote by hand.
+
+It then commits only the paths it touched, so the public copy follows, and refuses to run while the data folder has staged changes. `--no-commit` writes without committing. The token is `CORTEX_GH_TOKEN`, or `gh auth token` when unset. The installer adds a daily timer: `systemctl --user list-timers sys-cortex-collect`.
 
 ## Live
 
