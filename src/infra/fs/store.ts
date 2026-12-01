@@ -16,7 +16,7 @@ const SLUG = /^[a-z0-9][a-z0-9.-]*$/
 
 const list = async (dir: string, dirs: boolean) =>
   (await readdir(dir, { withFileTypes: true }).catch(() => []))
-    .filter((d) => d.isDirectory() === dirs && !d.name.startsWith('.'))
+    .filter((d) => (dirs ? d.isDirectory() : d.isFile()) && !d.name.startsWith('.'))
     .map((d) => d.name)
     .sort()
 

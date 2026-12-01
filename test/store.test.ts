@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { Fault } from '../src/core/fault.ts'
@@ -66,6 +66,19 @@ test('keeps the last good snapshot when a reload fails', async () => {
     await writeFile(join(c.dir, 'me/meta.json'), '{ broken')
     await assert.rejects(s.reload(), /me\/meta.json/)
     assert.equal(s.me().name, 'Ada')
+  } finally {
+    await c.drop()
+  }
+})
+
+test('ignores symlinks, so no file outside the folder can leak', async () => {
+  const c = await copy()
+  try {
+    await symlink('/etc/hostname', join(c.dir, 'projects/alpha/assets/cover.png'))
+    await symlink(join(c.dir, 'projects/alpha'), join(c.dir, 'projects/gamma'))
+    const s = await Store.open(c.dir)
+    assert.deepEqual(s.projects().map((p) => p.slug), ['alpha', 'beta'])
+    assert.equal(s.path('alpha', 'cover'), undefined)
   } finally {
     await c.drop()
   }
