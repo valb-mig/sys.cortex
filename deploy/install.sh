@@ -24,13 +24,19 @@ main() {
   chmod 700 "$conf"
 
   if [ ! -f "$conf/env" ]; then
-    local pass
-    pass="$(openssl rand -hex 24)"
-    sed -e "s#__PORT__#$nport#" -e "s#__STATE__#$state/nats#" -e "s#__PASS__#$pass#" "$dir/deploy/nats.conf" >"$conf/nats.conf"
     printf 'CORTEX_DATA=%s\nCORTEX_PORT=%s\nCORTEX_NATS=nats://127.0.0.1:%s\nCORTEX_NATS_USER=sys\nCORTEX_NATS_PASS=%s\n' \
-      "$data" "$port" "$nport" "$pass" >"$conf/env"
-    chmod 600 "$conf/nats.conf" "$conf/env"
+      "$data" "$port" "$nport" "$(openssl rand -hex 24)" >"$conf/env"
+    chmod 600 "$conf/env"
   fi
+  [ -f "$conf/machine.pass" ] || (umask 077 && openssl rand -hex 24 >"$conf/machine.pass")
+  local pass
+  pass="$(sed -n 's/^CORTEX_NATS_PASS=//p' "$conf/env")"
+  nport="$(sed -n 's#^CORTEX_NATS=nats://127.0.0.1:##p' "$conf/env")"
+  (
+    umask 077
+    sed -e "s#__PORT__#$nport#" -e "s#__STATE__#$state/nats#" -e "s#__PASS__#$pass#" -e "s#__MACHINE__#$(cat "$conf/machine.pass")#" \
+      "$dir/deploy/nats.conf" >"$conf/nats.conf"
+  )
 
   if [ ! -f "$conf/clients.json" ]; then
     local token

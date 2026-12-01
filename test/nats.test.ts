@@ -13,6 +13,7 @@ import { Nats } from '../src/infra/bus/nats.ts'
 
 const BIN = process.env.NATS_BIN ?? (process.env.PATH ?? '').split(':').map((d) => join(d, 'nats-server')).find((f) => existsSync(f))
 const PASS = 'test-pass-0123456789'
+const MACHINE = 'machine-pass-0123456789'
 
 const free = () =>
   new Promise<number>((done) => {
@@ -29,6 +30,7 @@ test('publishes events into the stream with the deploy config', { skip: !BIN && 
     .replace('__PORT__', String(port))
     .replace('__STATE__', join(dir, 'js'))
     .replace('__PASS__', PASS)
+    .replace('__MACHINE__', MACHINE)
   await writeFile(join(dir, 'nats.conf'), conf)
   const server = spawn(BIN!, ['-c', join(dir, 'nats.conf')], { stdio: 'ignore' })
   const opts = { url: `nats://127.0.0.1:${port}`, user: 'sys', pass: PASS, stream: 'CORTEX', age: 60e9 }
@@ -51,6 +53,49 @@ test('publishes events into the stream with the deploy config', { skip: !BIN && 
     assert.deepEqual(info.config.subjects, ['cortex.>'])
     await nc.close()
   } finally {
+    server.kill()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('machine may only publish live events, and sys hears them', { skip: !BIN && 'nats-server not found', timeout: 20_000 }, async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'cortex-nats-'))
+  const port = await free()
+  const conf = (await readFile(join(import.meta.dirname, '../deploy/nats.conf'), 'utf8'))
+    .replace('__PORT__', String(port))
+    .replace('__STATE__', join(dir, 'js'))
+    .replace('__PASS__', PASS)
+    .replace('__MACHINE__', MACHINE)
+  await writeFile(join(dir, 'nats.conf'), conf)
+  const server = spawn(BIN!, ['-c', join(dir, 'nats.conf')], { stdio: 'ignore' })
+  const url = `nats://127.0.0.1:${port}`
+  const open: { close(): Promise<unknown> }[] = []
+  try {
+    const bus = await Nats.open({ url, user: 'sys', pass: PASS, stream: 'CORTEX', age: 60e9 })
+    open.push(bus)
+    const machine = await connect({ servers: url, user: 'machine', pass: MACHINE })
+    open.push(machine)
+    const live = { ...event('live', ['music'], 'machine'), data: { state: 'playing', title: 'Song' } }
+    machine.publish(topic(live), JSON.stringify(live))
+    machine.publish('cortex.read.me', JSON.stringify(event('read', ['me'], 'machine')))
+    await machine.flush()
+
+    const heard: string[] = []
+    const errors: unknown[] = []
+    const stop = await bus.listen('cortex.live.>', (e) => heard.push(`${e.client}:${(e.data as { title: string }).title}`), (e) => errors.push(e))
+    const deadline = Date.now() + 3000
+    while (!heard.length && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20))
+    stop()
+    assert.deepEqual(heard, ['machine:Song'])
+    assert.deepEqual(errors, [])
+
+    const nc = await connect({ servers: url, user: 'sys', pass: PASS })
+    open.push(nc)
+    const jsm = await jetstreamManager(nc)
+    assert.equal(await jsm.streams.getMessage('CORTEX', { last_by_subj: 'cortex.read.me' }), null)
+    assert.ok((await machine.subscribe('cortex.>').closed) instanceof Error)
+  } finally {
+    for (const c of open.reverse()) await c.close().catch(() => {})
     server.kill()
     await rm(dir, { recursive: true, force: true })
   }
