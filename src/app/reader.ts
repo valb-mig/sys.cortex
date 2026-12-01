@@ -1,7 +1,8 @@
-import { visible, type Client } from '../core/access.ts'
+import type { Client } from '../core/access.ts'
 import { event } from '../core/event.ts'
 import { Fault } from '../core/fault.ts'
 import type { Bus, Store } from '../core/port.ts'
+import { featured, open } from './scope.ts'
 
 const miss = (): never => {
   throw new Fault('not_found')
@@ -27,13 +28,12 @@ export class Reader {
 
   projects(c: Client) {
     this.#emit(c, 'projects')
-    return this.#open(c)
+    return open(this.#store, c)
   }
 
   featured(c: Client) {
     this.#emit(c, 'projects', 'featured')
-    const open = new Map(this.#open(c).map((p) => [p.slug, p]))
-    return this.#store.featured().flatMap((s) => open.get(s) ?? [])
+    return featured(this.#store, c)
   }
 
   project(c: Client, slug: string) {
@@ -67,12 +67,8 @@ export class Reader {
     return own(this.#protocol(name).stack, id)
   }
 
-  #open(c: Client) {
-    return this.#store.projects().filter((p) => visible(c, p.visibility))
-  }
-
   #project(c: Client, slug: string) {
-    return this.#open(c).find((p) => p.slug === slug) ?? miss()
+    return open(this.#store, c).find((p) => p.slug === slug) ?? miss()
   }
 
   #protocol(name: string) {

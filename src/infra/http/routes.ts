@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { Reader } from '../../app/reader.ts'
+import { view, type Url } from '../../app/view.ts'
 import type { Project } from '../../core/project.ts'
 import type { Protocol } from '../../core/protocol.ts'
 import { client } from './auth.ts'
@@ -20,17 +21,9 @@ const params = (p: Record<string, object>) => ({
   schema: { params: { type: 'object', properties: p, required: Object.keys(p), additionalProperties: false } },
 })
 
-const project = (p: Project) => {
-  const at = `/projects/${p.slug}`
-  return {
-    ...p,
-    assets: {
-      icon: p.assets.icon && `${at}/icon`,
-      cover: p.assets.cover && `${at}/cover`,
-      shots: p.assets.shots.map((s) => `${at}/shots/${s}`),
-    },
-  }
-}
+const url: Url = (slug, key) => `/projects/${slug}/${key}`
+
+const project = (p: Project) => view(p, url)
 
 const summary = ({ topics, stack, ...p }: Protocol) => ({ ...p, topics: Object.keys(topics), stack: Object.keys(stack) })
 
