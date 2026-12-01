@@ -1,0 +1,10 @@
+[Unit]
+Description=sys.cortex, daily GitHub collect
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

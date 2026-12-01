@@ -1,0 +1,13 @@
+[Unit]
+Description=sys.cortex, GitHub data into data.cortex repos
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=__DIR__
+EnvironmentFile=__CONF__/env
+ExecStart=__NODE__ src/cli.ts collect
+SyslogIdentifier=sys-cortex-collect
+UMask=0022
+NoNewPrivileges=yes

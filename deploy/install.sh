@@ -47,14 +47,18 @@ main() {
   fi
 
   if [ -n "${CORTEX_PUBLIC_REPO:-}" ]; then public "$conf" "$state"; fi
+  if [ -n "${CORTEX_GITHUB_ORGS:-}" ]; then put "$conf/env" CORTEX_GITHUB_ORGS "$CORTEX_GITHUB_ORGS"; fi
 
   printf '#!/bin/sh\nexec %s --env-file=%s %s "$@"\n' "$(command -v node)" "$conf/env" "$dir/src/cli.ts" >"$bin/cortex"
   chmod 755 "$bin/cortex"
 
   sed -e "s#__BIN__#$bin#" -e "s#__CONF__#$conf#" "$dir/deploy/sys-cortex-nats.service" >"$units/sys-cortex-nats.service"
-  sed -e "s#__DIR__#$dir#" -e "s#__CONF__#$conf#" -e "s#__NODE__#$(command -v node)#" "$dir/deploy/sys-cortex.service" >"$units/sys-cortex.service"
+  for u in sys-cortex.service sys-cortex-collect.service; do
+    sed -e "s#__DIR__#$dir#" -e "s#__CONF__#$conf#" -e "s#__NODE__#$(command -v node)#" "$dir/deploy/$u" >"$units/$u"
+  done
+  cp "$dir/deploy/sys-cortex-collect.timer" "$units/sys-cortex-collect.timer"
   systemctl --user daemon-reload
-  systemctl --user enable --now sys-cortex-nats.service sys-cortex.service
+  systemctl --user enable --now sys-cortex-nats.service sys-cortex.service sys-cortex-collect.timer
   systemctl --user restart sys-cortex-nats.service sys-cortex.service
   printf 'sys.cortex on http://127.0.0.1:%s\n' "$port"
 }
