@@ -14,11 +14,13 @@ export class Reader {
   #store: Store
   #bus: Bus
   #fail: (e: unknown) => void
+  #live: (key: string) => unknown
 
-  constructor(store: Store, bus: Bus, fail: (e: unknown) => void) {
+  constructor(store: Store, bus: Bus, fail: (e: unknown) => void, live: (key: string) => unknown = () => undefined) {
     this.#store = store
     this.#bus = bus
     this.#fail = fail
+    this.#live = live
   }
 
   me(c: Client) {
@@ -65,6 +67,11 @@ export class Reader {
   stack(c: Client, name: string, id: string) {
     this.#emit(c, 'protocols', name, 'stack', id)
     return own(this.#protocol(name).stack, id)
+  }
+
+  live(c: Client, key: string) {
+    this.#emit(c, 'live', key)
+    return this.#live(key) ?? miss()
   }
 
   #project(c: Client, slug: string) {

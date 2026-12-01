@@ -1,11 +1,14 @@
-import { publish, queue } from './app/publish.ts'
+import { Live } from './app/live.ts'
+import { publish } from './app/publish.ts'
+import { queue } from './app/queue.ts'
 import { Reader } from './app/reader.ts'
 import { sync } from './app/sync.ts'
-import { CLIENTS, DATA, HOST, NATS, PORT, PUBLIC } from './env.ts'
+import { CLIENTS, DATA, HOST, LIVE, NATS, PORT, PUBLIC } from './env.ts'
 import { Nats } from './infra/bus/nats.ts'
 import { Store } from './infra/fs/store.ts'
 import { watch } from './infra/fs/watch.ts'
 import { checkout, head } from './infra/git/head.ts'
+import { Hook } from './infra/hook/hook.ts'
 import { Mirror } from './infra/git/mirror.ts'
 import { build } from './infra/http/app.ts'
 import { keys } from './infra/http/auth.ts'
@@ -14,8 +17,9 @@ const fail = (e: unknown) => console.error(e)
 
 const store = await Store.open(DATA)
 const bus = await Nats.open(NATS)
-const app = build(new Reader(store, bus, fail), await keys(CLIENTS), fail)
-const stops = [watch(DATA, sync(store, bus, fail))]
+const live = new Live(LIVE && new Hook(LIVE.url, LIVE.token), bus, fail)
+const app = build(new Reader(store, bus, fail, (k) => live.get(k)), await keys(CLIENTS), fail)
+const stops = [watch(DATA, sync(store, bus, fail)), await bus.listen('cortex.live.>', (e) => live.take(e), fail), () => live.stop()]
 
 if (PUBLIC) {
   const { head: dir, url } = PUBLIC

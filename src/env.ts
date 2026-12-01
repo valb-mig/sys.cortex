@@ -5,10 +5,15 @@ const env = process.env
 const DAY = 86_400_000_000_000
 const CONF = join(homedir(), '.config', 'sys-cortex')
 
-function need(k: string) {
+function need(k: string, by: string) {
   const v = env[k]
-  if (!v) throw new Error(`${k} is required with CORTEX_PUBLIC_REPO`)
+  if (!v) throw new Error(`${k} is required with ${by}`)
   return v
+}
+
+function hook(url: string) {
+  if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(url)) throw new Error('CORTEX_LIVE_URL must be https, or http on localhost')
+  return url.replace(/\/+$/, '')
 }
 
 const slash = (s: string) => (s.endsWith('/') ? s : `${s}/`)
@@ -31,10 +36,14 @@ const key = env.CORTEX_PUBLIC_KEY || join(CONF, 'public.key')
 export const PUBLIC = env.CORTEX_PUBLIC_REPO
   ? {
       repo: env.CORTEX_PUBLIC_REPO,
-      url: slash(need('CORTEX_PUBLIC_URL')),
+      url: slash(need('CORTEX_PUBLIC_URL', 'CORTEX_PUBLIC_REPO')),
       key,
       hosts: join(dirname(key), 'known_hosts'),
       dir: join(STATE, 'public'),
       head: join(STATE, 'head'),
     }
+  : undefined
+
+export const LIVE = env.CORTEX_LIVE_URL
+  ? { url: hook(env.CORTEX_LIVE_URL), token: need('CORTEX_LIVE_TOKEN', 'CORTEX_LIVE_URL') }
   : undefined

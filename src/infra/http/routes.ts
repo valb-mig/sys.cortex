@@ -45,6 +45,7 @@ export function routes(app: FastifyInstance, r: Reader) {
   app.get<Shot>('/projects/:slug/shots/:file', params({ slug: ID, file: FILE }), (req, reply) =>
     file(reply, r.asset(client(req), req.params.slug, 'shots', req.params.file)),
   )
+  app.get<Name>('/live/:name', params({ name: ID }), (req) => r.live(client(req), req.params.name))
   app.get('/protocols', (req) => r.protocols(client(req)).map(summary))
   app.get<Name>('/protocols/:name', params({ name: ID }), (req) => r.protocol(client(req), req.params.name))
   app.get<Topic>('/protocols/:name/:topic', params({ name: ID, topic: ID }), (req, reply) =>

@@ -19,7 +19,8 @@ const setup = async () => {
     [hash(SITE), OPEN],
     [hash(ME), FULL],
   ])
-  const app = build(new Reader(await Store.open(DATA), bus, quiet), k, quiet)
+  const live = (key: string) => (key === 'music' ? { state: 'playing', title: 'Song', at: '2026-12-01T12:00:00.000Z' } : undefined)
+  const app = build(new Reader(await Store.open(DATA), bus, quiet, live), k, quiet)
   const get = (url: string, token?: string) => app.inject({ url, headers: token ? { authorization: `Bearer ${token}` } : {} })
   return { app, bus, get }
 }
@@ -98,4 +99,12 @@ test('loads clients from a file and refuses bad hashes', async () => {
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('serves live state to any client and 404 when unknown', async () => {
+  const { get, bus } = await setup()
+  assert.deepEqual((await get('/live/music', SITE)).json(), { state: 'playing', title: 'Song', at: '2026-12-01T12:00:00.000Z' })
+  assert.equal((await get('/live/weather', SITE)).statusCode, 404)
+  assert.equal((await get('/live/music')).statusCode, 401)
+  assert.deepEqual(bus.seen.map((e) => e.subject.join('/')), ['live/music', 'live/weather'])
 })
