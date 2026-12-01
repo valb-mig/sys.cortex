@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { publish, queue } from '../src/app/publish.ts'
+import { publish } from '../src/app/publish.ts'
+import { queue } from '../src/app/queue.ts'
 import { Fault } from '../src/core/fault.ts'
 import type { Tree } from '../src/core/tree.ts'
 import { Memory } from '../src/infra/bus/memory.ts'
