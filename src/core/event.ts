@@ -1,4 +1,4 @@
-export type Kind = 'read' | 'changed'
+export type Kind = 'read' | 'changed' | 'published'
 
 export type Event = { id: string; type: Kind; subject: string[]; client?: string; time: string }
 
