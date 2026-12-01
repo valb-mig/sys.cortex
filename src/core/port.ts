@@ -15,7 +15,12 @@ export type Store = {
 
 export type Bus = {
   publish(e: Event): Promise<void>
+  listen(filter: string, fn: (e: Event) => void, fail: (e: unknown) => void): Promise<() => void>
   close(): Promise<void>
+}
+
+export type Sink = {
+  put(key: string, value: unknown): Promise<void>
 }
 
 export type Mirror = {

@@ -55,7 +55,7 @@ test('protocol topics only match their own keys', async () => {
 
 test('a failing bus never breaks a read', async () => {
   const seen: unknown[] = []
-  const bus = { publish: () => Promise.reject(new Error('down')), close: async () => {} }
+  const bus = { publish: () => Promise.reject(new Error('down')), listen: async () => () => {}, close: async () => {} }
   const r = new Reader(await Store.open(DATA), bus, (e) => seen.push(e))
   assert.equal(r.me(OPEN).name, 'Ada')
   await new Promise((done) => setImmediate(done))
