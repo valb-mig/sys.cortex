@@ -8,7 +8,18 @@ const PUBLIC: Client = { name: 'public', private: false }
 
 const json = (v: unknown) => ({ text: `${JSON.stringify(v, null, 2)}\n` })
 
-const readme = (base: string) => `# Public copy
+export type Logo = { dark: string; light: string }
+
+const brand = `<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo-light.svg">
+    <img src="logo.svg" width="128" height="128" alt="cortex">
+  </picture>
+</p>
+
+`
+
+const readme = (base: string, logo: boolean) => `${logo ? brand : ''}# Public copy
 
 Public data, written by sys.cortex from data.cortex. Every publish replaces this branch with a single commit, so do not edit it by hand.
 
@@ -23,16 +34,20 @@ Base URL: ${base}
 | \`projects/<slug>/…\` | Icon, cover and shots |
 `
 
-export function snapshot(store: Store, base: string): Tree {
+export function snapshot(store: Store, base: string, logo?: Logo): Tree {
   const url: Url = (slug, _, name) => `${base}projects/${slug}/${name}`
   const list = open(store, PUBLIC)
   const tree: Tree = new Map([
     ['.nojekyll', { text: '' }],
-    ['README.md', { text: readme(base) }],
+    ['README.md', { text: readme(base, !!logo) }],
     ['me.json', json(store.me())],
     ['projects.json', json(list.map((p) => view(p, url)))],
     ['featured.json', json(featured(store, PUBLIC).map((p) => view(p, url)))],
   ])
+  if (logo) {
+    tree.set('logo.svg', { file: logo.dark })
+    tree.set('logo-light.svg', { file: logo.light })
+  }
   for (const p of list) {
     tree.set(`projects/${p.slug}.json`, json(view(p, url)))
     for (const a of assets(p.assets)) {

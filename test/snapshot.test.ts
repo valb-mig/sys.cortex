@@ -35,3 +35,12 @@ test('holds only public data, with absolute asset urls', async () => {
   })
   assert.deepEqual(t.get('projects/alpha/icon.svg'), { file: join(DATA, 'projects/alpha/assets/icon.svg') })
 })
+
+test('carries the logo when given', async () => {
+  const logo = { dark: join(DATA, 'projects/alpha/assets/icon.svg'), light: join(DATA, 'projects/alpha/assets/icon.png') }
+  const t = snapshot(await Store.open(DATA), BASE, logo)
+  assert.deepEqual(t.get('logo.svg'), { file: logo.dark })
+  assert.deepEqual(t.get('logo-light.svg'), { file: logo.light })
+  assert.match(text(t.get('README.md')), /^<p align="center">[\s\S]*<img src="logo.svg"[\s\S]*# Public copy/)
+  assert.doesNotMatch(text(snapshot(await Store.open(DATA), BASE).get('README.md')), /logo/)
+})

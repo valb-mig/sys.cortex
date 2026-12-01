@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { Live } from './app/live.ts'
 import { publish } from './app/publish.ts'
 import { queue } from './app/queue.ts'
@@ -14,6 +15,7 @@ import { build } from './infra/http/app.ts'
 import { keys } from './infra/http/auth.ts'
 
 const fail = (e: unknown) => console.error(e)
+const LOGO = { dark: fileURLToPath(new URL('../docs/logo.svg', import.meta.url)), light: fileURLToPath(new URL('../docs/logo-light.svg', import.meta.url)) }
 
 const store = await Store.open(DATA)
 const bus = await Nats.open(NATS)
@@ -24,7 +26,7 @@ const stops = [watch(DATA, sync(store, bus, fail)), await bus.listen('cortex.liv
 if (PUBLIC) {
   const { head: dir, url } = PUBLIC
   const take = async () => Store.open(await checkout(DATA, dir))
-  const q = queue(publish(take, new Mirror(PUBLIC), bus, url), fail)
+  const q = queue(publish(take, new Mirror(PUBLIC), bus, url, LOGO), fail)
   stops.push(head(DATA, q.go, fail), q.stop)
 }
 
