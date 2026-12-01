@@ -10,7 +10,7 @@ export const event = (type: Kind, subject: string[], client?: string): Event => 
   time: new Date().toISOString(),
 })
 
-const token = (s: string) => s.toLowerCase().replace(/[^a-z0-9-]/g, '_')
+export const token = (s: string) => s.toLowerCase().replace(/[^a-z0-9-]/g, '_')
 
 export const topic = (e: Event) => ['cortex', e.type, ...e.subject.map(token)].join('.')
 
