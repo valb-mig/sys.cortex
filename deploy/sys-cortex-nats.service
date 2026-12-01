@@ -1,0 +1,16 @@
+[Unit]
+Description=NATS broker for sys.cortex
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=__BIN__/nats-server -c __CONF__/nats.conf
+SyslogIdentifier=sys-cortex-nats
+Restart=on-failure
+RestartSec=2
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

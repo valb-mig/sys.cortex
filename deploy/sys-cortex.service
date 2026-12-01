@@ -1,0 +1,21 @@
+[Unit]
+Description=sys.cortex, API over data.cortex
+After=network-online.target sys-cortex-nats.service
+Wants=sys-cortex-nats.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=__DIR__
+EnvironmentFile=__CONF__/env
+ExecStart=__NODE__ src/main.ts
+SyslogIdentifier=sys-cortex
+Restart=on-failure
+RestartSec=2
+KillMode=mixed
+TimeoutStopSec=15
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
