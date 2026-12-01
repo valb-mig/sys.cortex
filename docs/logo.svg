@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#404043"/>
+      <stop offset="1" stop-color="#0a0a0b"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.14"/>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="brain" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.7" stop-color="#e4e4e7"/>
+      <stop offset="1" stop-color="#b9b9be"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.36" cy="0.28" r="0.6">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shade" cx="0.62" cy="0.95" r="0.75">
+      <stop offset="0" stop-color="#000" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c7c7cc"/>
+      <stop offset="1" stop-color="#8a8a90"/>
+    </linearGradient>
+    <filter id="icon" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+    <filter id="lift" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000" flood-opacity="0.6"/>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>
+    <path id="cerebrum" d="
+      M318 640
+      C262 640 222 598 228 548
+      C196 520 192 468 222 438
+      C202 394 222 344 266 330
+      C266 284 306 250 352 256
+      C374 222 426 208 466 226
+      C500 196 556 194 592 220
+      C632 200 688 214 708 252
+      C756 254 794 292 794 336
+      C832 362 842 414 818 452
+      C842 490 834 546 792 566
+      C786 610 744 640 700 634
+      C668 662 620 666 588 646
+      C556 672 500 680 460 660
+      C424 682 362 680 318 640 Z"/>
+    <clipPath id="inside"><use href="#cerebrum"/></clipPath>
+    <g id="sulci">
+      <path d="M296 562 C346 540 398 570 452 548 C500 528 544 552 604 528"/>
+      <path d="M548 214 C526 262 560 300 536 346 C514 388 544 422 520 472"/>
+      <path d="M470 234 C450 276 478 308 454 350"/>
+      <path d="M262 362 C300 344 330 374 372 354 C398 342 420 354 436 346"/>
+      <path d="M240 452 C282 432 318 466 360 444 C388 430 410 446 432 436"/>
+      <path d="M342 280 C366 300 396 290 414 310"/>
+      <path d="M626 296 C654 278 700 298 726 286"/>
+      <path d="M612 382 C652 362 692 398 742 374 C770 362 790 374 806 366"/>
+      <path d="M652 464 C690 446 724 478 770 460"/>
+      <path d="M384 614 C428 596 474 622 520 602 C548 590 570 600 594 592"/>
+      <path d="M682 540 C714 528 744 546 776 532"/>
+    </g>
+  </defs>
+
+  <g filter="url(#icon)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  </g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#shine)"/>
+  <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="#fff" stroke-opacity="0.1" stroke-width="3"/>
+
+  <g transform="translate(0 34)">
+    <g filter="url(#lift)">
+      <path d="M560 630 C566 680 580 720 600 760 C618 772 646 768 656 752 C640 712 632 676 636 630 Z" fill="url(#back)"/>
+      <path d="M610 612 C604 690 660 736 724 724 C784 712 812 660 790 612 Z" fill="url(#back)"/>
+      <use href="#cerebrum" fill="url(#brain)"/>
+    </g>
+
+    <g fill="none" stroke-linecap="round" stroke="#6d6d73" stroke-width="9" stroke-opacity="0.9">
+      <path d="M640 652 C680 672 730 676 770 652"/>
+      <path d="M646 690 C684 706 724 706 756 688"/>
+    </g>
+
+    <g clip-path="url(#inside)">
+      <use href="#cerebrum" fill="url(#glow)"/>
+      <use href="#cerebrum" fill="url(#shade)"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#sulci" stroke="#000" stroke-opacity="0.22" stroke-width="28" filter="url(#soft)" transform="translate(0 4)"/>
+        <use href="#sulci" stroke="#fff" stroke-opacity="0.85" stroke-width="8" transform="translate(0 8)"/>
+        <use href="#sulci" stroke="#55555b" stroke-width="13"/>
+      </g>
+    </g>
+  </g>
+</svg>

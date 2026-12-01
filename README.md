@@ -1,6 +1,13 @@
-# sys.cortex
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-light.svg">
+    <img src="docs/logo.svg" width="128" height="128" alt="cortex">
+  </picture>
+</p>
 
-[![CI](https://github.com/valb-mig/sys.cortex/actions/workflows/ci.yml/badge.svg)](https://github.com/valb-mig/sys.cortex/actions/workflows/ci.yml)
+<h1 align="center">sys.cortex</h1>
+
+<p align="center"><a href="https://github.com/valb-mig/sys.cortex/actions/workflows/ci.yml"><img src="https://github.com/valb-mig/sys.cortex/actions/workflows/ci.yml/badge.svg" alt="CI"></a></p>
 
 The nervous system of a personal data folder. sys.cortex serves a [data.cortex](#data) folder as a read-only API and turns every read and every file change into an event on a NATS broker, so local apps can react to each other.
 
