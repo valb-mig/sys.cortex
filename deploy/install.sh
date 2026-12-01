@@ -40,6 +40,8 @@ main() {
     printf 'token for client "me", shown only once:\n%s\n' "$token"
   fi
 
+  if [ -n "${CORTEX_PUBLIC_REPO:-}" ]; then public "$conf" "$state"; fi
+
   sed -e "s#__BIN__#$bin#" -e "s#__CONF__#$conf#" "$dir/deploy/sys-cortex-nats.service" >"$units/sys-cortex-nats.service"
   sed -e "s#__DIR__#$dir#" -e "s#__CONF__#$conf#" -e "s#__NODE__#$(command -v node)#" "$dir/deploy/sys-cortex.service" >"$units/sys-cortex.service"
   systemctl --user daemon-reload
@@ -61,12 +63,38 @@ nats() {
   local url="https://github.com/nats-io/nats-server/releases/download/v$NATS_VERSION"
   local tmp
   tmp="$(mktemp -d)"
-  curl -fsSL -o "$tmp/$name.tar.gz" "$url/$name.tar.gz"
-  curl -fsSL -o "$tmp/SHA256SUMS" "$url/SHA256SUMS"
+  curl -fsSL --retry 3 -o "$tmp/$name.tar.gz" "$url/$name.tar.gz"
+  curl -fsSL --retry 3 -o "$tmp/SHA256SUMS" "$url/SHA256SUMS"
   (cd "$tmp" && grep " $name.tar.gz\$" SHA256SUMS | sha256sum -c --quiet -) || { rm -rf "$tmp"; fail "nats-server checksum mismatch"; }
   tar -xzf "$tmp/$name.tar.gz" -C "$tmp"
   install -Dm755 "$tmp/$name/nats-server" "$bin/nats-server"
   rm -rf "$tmp"
+}
+
+public() {
+  local conf="$1" state="$2"
+  [ -n "${CORTEX_PUBLIC_URL:-}" ] || fail "CORTEX_PUBLIC_URL is required with CORTEX_PUBLIC_REPO"
+  for c in git ssh ssh-keygen; do need "$c"; done
+  [ -f "$conf/public.key" ] || ssh-keygen -q -t ed25519 -N '' -C sys-cortex -f "$conf/public.key"
+  curl -fsSL --retry 3 https://api.github.com/meta |
+    node -e 'let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => { for (const k of JSON.parse(s).ssh_keys) console.log(`github.com ${k}`) })' \
+      >"$conf/known_hosts.tmp"
+  mv "$conf/known_hosts.tmp" "$conf/known_hosts"
+  put "$conf/env" CORTEX_STATE "$state"
+  put "$conf/env" CORTEX_PUBLIC_REPO "$CORTEX_PUBLIC_REPO"
+  put "$conf/env" CORTEX_PUBLIC_URL "$CORTEX_PUBLIC_URL"
+  put "$conf/env" CORTEX_PUBLIC_KEY "$conf/public.key"
+  printf 'deploy key for %s, add it with write access:\n' "$CORTEX_PUBLIC_REPO"
+  cat "$conf/public.key.pub"
+}
+
+put() {
+  (
+    umask 077
+    grep -v "^$2=" "$1" >"$1.tmp" || true
+    printf '%s=%s\n' "$2" "$3" >>"$1.tmp"
+    mv "$1.tmp" "$1"
+  )
 }
 
 need() { command -v "$1" >/dev/null || fail "$1 is required"; }
