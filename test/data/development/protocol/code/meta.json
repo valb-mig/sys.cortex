@@ -1,0 +1,1 @@
+{ "$schema": "../../../schema/protocol.json", "name": "code", "summary": "Code rules.", "status": "stable", "applies": ["*"] }

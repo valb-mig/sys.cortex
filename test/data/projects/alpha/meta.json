@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schema/project.json",
+  "name": "alpha",
+  "tagline": { "pt": "Primeiro", "en": "First" },
+  "status": "active",
+  "visibility": "public",
+  "targets": [{ "kind": "desktop", "os": ["linux"], "install": ["just install"] }]
+}

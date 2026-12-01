@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "protocol",
+  "type": "object",
+  "required": ["name", "summary", "status", "applies"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "$ref": "defs.json#/$defs/slug" },
+    "summary": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["draft", "stable"] },
+    "applies": {
+      "type": "array",
+      "items": { "anyOf": [{ "const": "*" }, { "$ref": "defs.json#/$defs/slug" }] },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "additionalProperties": false
+}

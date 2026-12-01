@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "me",
+  "type": "object",
+  "required": ["name", "handle", "role"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "minLength": 1 },
+    "handle": { "type": "string", "minLength": 1 },
+    "role": { "$ref": "defs.json#/$defs/text" },
+    "headline": { "$ref": "defs.json#/$defs/text" },
+    "links": { "$ref": "defs.json#/$defs/links" },
+    "stack": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "kind", "level"],
+        "properties": {
+          "id": { "$ref": "defs.json#/$defs/slug" },
+          "name": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["language", "runtime", "database", "tool", "devops"] },
+          "level": { "$ref": "defs.json#/$defs/level" },
+          "frameworks": {
+            "type": "array",
+            "items": { "$ref": "defs.json#/$defs/tech" }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

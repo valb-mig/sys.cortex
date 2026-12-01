@@ -1,0 +1,9 @@
+{
+  "$schema": "../schema/me.json",
+  "name": "Ada",
+  "handle": "ada",
+  "role": { "pt": "Engenheira", "en": "Engineer" },
+  "stack": [
+    { "id": "php", "name": "PHP", "kind": "language", "level": 80, "frameworks": [{ "id": "laravel", "name": "Laravel", "level": 70 }] }
+  ]
+}

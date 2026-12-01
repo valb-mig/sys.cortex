@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "project",
+  "type": "object",
+  "required": ["name", "tagline", "status", "visibility"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "minLength": 1 },
+    "tagline": { "$ref": "defs.json#/$defs/text" },
+    "status": { "enum": ["idea", "active", "paused", "done", "archived"] },
+    "visibility": { "$ref": "defs.json#/$defs/visibility" },
+    "started": { "$ref": "defs.json#/$defs/date" },
+    "repo": { "type": "string", "pattern": "^[\\w.-]+/[\\w.-]+$" },
+    "stack": { "$ref": "defs.json#/$defs/tags" },
+    "tags": { "$ref": "defs.json#/$defs/tags" },
+    "links": { "$ref": "defs.json#/$defs/links" },
+    "targets": {
+      "type": "array",
+      "items": { "$ref": "defs.json#/$defs/target" }
+    }
+  },
+  "additionalProperties": false
+}

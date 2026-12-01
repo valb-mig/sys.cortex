@@ -1,0 +1,7 @@
+{
+  "$schema": "../../schema/project.json",
+  "name": "beta",
+  "tagline": { "pt": "Segredo", "en": "Secret" },
+  "status": "idea",
+  "visibility": "private"
+}
