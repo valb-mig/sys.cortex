@@ -44,6 +44,11 @@ export const PUBLIC = env.CORTEX_PUBLIC_REPO
     }
   : undefined
 
+export const GITHUB = {
+  orgs: (env.CORTEX_GITHUB_ORGS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  token: env.CORTEX_GH_TOKEN,
+}
+
 export const LIVE = env.CORTEX_LIVE_URL
   ? { url: hook(env.CORTEX_LIVE_URL), token: need('CORTEX_LIVE_TOKEN', 'CORTEX_LIVE_URL') }
   : undefined

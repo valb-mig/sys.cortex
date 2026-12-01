@@ -8,7 +8,7 @@ export const DATA = join(import.meta.dirname, 'data')
 export const OPEN: Client = { name: 'site', private: false }
 export const FULL: Client = { name: 'me', private: true }
 
-const ALONE = {
+export const ALONE = {
   GIT_CONFIG_GLOBAL: '/dev/null',
   GIT_CONFIG_NOSYSTEM: '1',
   GIT_AUTHOR_NAME: 'test',
