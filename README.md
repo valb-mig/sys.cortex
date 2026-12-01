@@ -72,6 +72,14 @@ Restart after editing: `systemctl --user restart sys-cortex`.
 
 Subjects map to topics one part per token, with dots escaped: `projects/social.grid` is `cortex.read.projects.social_grid`.
 
+To watch them, the installer puts a `cortex` command in `~/.local/bin`:
+
+```sh
+cortex tail                      # last 30 minutes, then live
+cortex tail live                 # only live state
+cortex tail read projects/corvo  # reads of one project
+```
+
 ## Public copy
 
 When `CORTEX_PUBLIC_REPO` is set, every commit in the data folder publishes its public part to that repository, served as static files (GitHub Pages, for example). Only what is committed goes out, never work in progress, and only public projects. Protocols stay private.
