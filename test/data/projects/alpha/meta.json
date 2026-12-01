@@ -4,5 +4,7 @@
   "tagline": { "pt": "Primeiro", "en": "First" },
   "status": "active",
   "visibility": "public",
+  "repos": ["ada-tool", "alpha.secret"],
+  "orgs": { "ada-org": ["alpha-web"] },
   "targets": [{ "kind": "desktop", "os": ["linux"], "install": ["just install"] }]
 }

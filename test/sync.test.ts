@@ -14,6 +14,9 @@ test('maps changed paths to read subjects', () => {
   assert.deepEqual(subject('development/protocol/code/stack/php.md'), ['protocols', 'code'])
   assert.deepEqual(subject('me/about.pt.md'), ['me'])
   assert.deepEqual(subject('cortex.json'), ['cortex'])
+  assert.deepEqual(subject('repos/public/corvo/gen/github.json'), ['repos', 'corvo'])
+  assert.deepEqual(subject('repos/private/data.cortex/meta.json'), ['repos', 'data.cortex'])
+  assert.deepEqual(subject('repos/public/mindblow-org/site/assets/icon.svg'), ['repos', 'mindblow-org', 'site'])
 })
 
 test('reloads and publishes changed when a file is edited', async () => {

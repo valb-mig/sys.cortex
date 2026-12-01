@@ -1,6 +1,7 @@
 import type { Assets, Project } from '../core/project.ts'
+import { id, type Repo } from '../core/repo.ts'
 
-export type Url = (slug: string, key: string, name: string) => string
+export type Url = (at: string, key: string, name: string) => string
 
 export const assets = ({ icon, cover, shots }: Assets) => [
   ...(icon ? [{ key: 'icon', name: icon }] : []),
@@ -8,14 +9,16 @@ export const assets = ({ icon, cover, shots }: Assets) => [
   ...shots.map((s) => ({ key: `shots/${s}`, name: `shots/${s}` })),
 ]
 
-export const view = (p: Project, url: Url) => {
-  const { icon, cover, shots } = p.assets
-  return {
-    ...p,
-    assets: {
-      icon: icon && url(p.slug, 'icon', icon),
-      cover: cover && url(p.slug, 'cover', cover),
-      shots: shots.map((s) => url(p.slug, `shots/${s}`, `shots/${s}`)),
-    },
-  }
-}
+const urls = (at: string, { icon, cover, shots }: Assets, url: Url) => ({
+  icon: icon && url(at, 'icon', icon),
+  cover: cover && url(at, 'cover', cover),
+  shots: shots.map((s) => url(at, `shots/${s}`, `shots/${s}`)),
+})
+
+export const repo = (r: Repo, url: Url) => ({ ...r, assets: urls(`repos/${id(r)}`, r.assets, url) })
+
+export const view = (p: Project, url: Url) => ({
+  ...p,
+  repos: p.repos.map((r) => repo(r, url)),
+  assets: urls(`projects/${p.slug}`, p.assets, url),
+})

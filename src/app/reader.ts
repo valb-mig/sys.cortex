@@ -2,7 +2,8 @@ import type { Client } from '../core/access.ts'
 import { event } from '../core/event.ts'
 import { Fault } from '../core/fault.ts'
 import type { Bus, Store } from '../core/port.ts'
-import { featured, open } from './scope.ts'
+import { id } from '../core/repo.ts'
+import { featured, open, repos } from './scope.ts'
 
 const miss = (): never => {
   throw new Fault('not_found')
@@ -46,7 +47,21 @@ export class Reader {
   asset(c: Client, slug: string, ...key: string[]) {
     this.#emit(c, 'projects', slug, ...key)
     this.#project(c, slug)
-    return this.#store.path(slug, key.join('/')) ?? miss()
+    return this.#store.path(`projects/${slug}`, key.join('/')) ?? miss()
+  }
+
+  repos(c: Client) {
+    this.#emit(c, 'repos')
+    return repos(this.#store, c)
+  }
+
+  file(c: Client, path: string) {
+    const r = repos(this.#store, c)
+      .filter((r) => path.startsWith(`${id(r)}/`))
+      .sort((a, b) => id(b).length - id(a).length)[0]
+    if (!r) return miss()
+    this.#emit(c, 'repos', ...path.split('/'))
+    return this.#store.path(`repos/${id(r)}`, path.slice(id(r).length + 1)) ?? miss()
   }
 
   protocols(c: Client) {

@@ -55,6 +55,17 @@ test('serves assets with their type and safe headers', async () => {
   assert.equal((await get('/projects/alpha/shots/notes.txt', SITE)).statusCode, 404)
 })
 
+test('serves public repos and their images, never private ones', async () => {
+  const { get } = await setup()
+  const list = (await get('/repos', SITE)).json()
+  assert.deepEqual(list.map((r: { name: string }) => r.name).sort(), ['ada-tool', 'alpha-web'])
+  assert.equal(list.find((r: { name: string }) => r.name === 'ada-tool').assets.icon, '/repos/ada-tool/icon')
+  assert.equal((await get('/repos', ME)).json().length, 3)
+  assert.equal((await get('/repos/ada-tool/icon', SITE)).headers['content-type'], 'image/svg+xml')
+  assert.equal((await get('/repos/alpha.secret/icon', SITE)).statusCode, 404)
+  assert.equal((await get('/repos/ada-tool/..%2F..%2Fprojects%2Fbeta%2Fmeta.json', SITE)).statusCode, 404)
+})
+
 test('rejects params outside the slug and file patterns', async () => {
   const { get } = await setup()
   assert.equal((await get('/projects/..%2Fbeta', SITE)).statusCode, 400)

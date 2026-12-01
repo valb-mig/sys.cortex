@@ -5,14 +5,20 @@ import type { Me } from '../../core/me.ts'
 import type { Store as Port } from '../../core/port.ts'
 import type { Assets, Project } from '../../core/project.ts'
 import type { Protocol } from '../../core/protocol.ts'
+import { id, MARKS, type Github, type Repo } from '../../core/repo.ts'
 import type { Lang, Text } from '../../core/text.ts'
 import { schema } from './schema.ts'
 
-type Snap = { me: Me; projects: Project[]; featured: string[]; protocols: Protocol[]; files: Map<string, string> }
+type Snap = { me: Me; projects: Project[]; featured: string[]; protocols: Protocol[]; repos: Repo[]; files: Map<string, string> }
+
+type Meta = Omit<Project, 'slug' | 'about' | 'assets' | 'repos'> & { repos?: string[]; orgs?: Record<string, string[]> }
 
 const IMAGES = ['svg', 'webp', 'png', 'jpg']
 const LANGS: Lang[] = ['pt', 'en']
 const SLUG = /^[a-z0-9][a-z0-9.-]*$/
+const NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/
+const LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]*$/
+const VISIBILITY = ['public', 'private'] as const
 
 const list = async (dir: string, dirs: boolean) =>
   (await readdir(dir, { withFileTypes: true }).catch(() => []))
@@ -59,8 +65,12 @@ export class Store implements Port {
     return this.#snap.protocols
   }
 
-  path(slug: string, key: string) {
-    return this.#snap.files.get(`${slug}/${key}`)
+  repos() {
+    return this.#snap.repos
+  }
+
+  path(at: string, key: string) {
+    return this.#snap.files.get(`${at}/${key}`)
   }
 }
 
@@ -83,16 +93,54 @@ async function load(root: string): Promise<Snap> {
   const me: Me = { ...(await doc<Omit<Me, 'about'>>('me', join(root, 'me', 'meta.json'))), about: await about(join(root, 'me')) }
 
   const files = new Map<string, string>()
+  const keep = (at: string, dir: string, a: Assets) => {
+    if (a.icon) files.set(`${at}/icon`, join(dir, a.icon))
+    if (a.cover) files.set(`${at}/cover`, join(dir, a.cover))
+    for (const s of a.shots) files.set(`${at}/shots/${s}`, join(dir, 'shots', s))
+  }
+
+  const repos: Repo[] = []
+  const repo = async (dir: string, name: string, visibility: Repo['visibility'], org?: string) => {
+    const at = relative(root, dir)
+    if (!NAME.test(name)) throw new Fault('invalid', `${at}: folder name is not a repo name`)
+    const meta = (await text(join(dir, 'meta.json'))) === undefined ? {} : await doc<{ stack?: string[] }>('repo', join(dir, 'meta.json'))
+    const gen = join(dir, 'gen', 'github.json')
+    const github = (await text(gen)) === undefined ? undefined : await doc<Github>('github', gen)
+    const a = await assets(join(dir, 'assets'))
+    const r: Repo = { name, ...(org ? { org } : {}), visibility, ...meta, ...(github ? { github } : {}), assets: a }
+    keep(`repos/${id(r)}`, join(dir, 'assets'), a)
+    repos.push(r)
+  }
+  for (const visibility of VISIBILITY) {
+    const top = join(root, 'repos', visibility)
+    for (const a of await list(top, true)) {
+      const dir = join(top, a)
+      const inside = [...(await list(dir, false)), ...(await list(dir, true))]
+      if (inside.some((n) => MARKS.includes(n))) {
+        await repo(dir, a, visibility)
+        continue
+      }
+      if (!LOGIN.test(a)) throw new Fault('invalid', `repos/${visibility}/${a}: folder name is not an org`)
+      for (const b of await list(dir, true)) await repo(join(dir, b), b, visibility, a)
+    }
+  }
+  const byId = new Map<string, Repo>()
+  for (const r of repos) {
+    if (byId.has(id(r))) throw new Fault('invalid', `repos: ${id(r)} is both public and private`)
+    byId.set(id(r), r)
+  }
+
   const projects: Project[] = []
   for (const slug of await list(join(root, 'projects'), true)) {
     if (!SLUG.test(slug)) throw new Fault('invalid', `projects/${slug}: folder name is not a slug`)
     const dir = join(root, 'projects', slug)
-    const meta = await doc<Omit<Project, 'slug' | 'about' | 'assets'>>('project', join(dir, 'meta.json'))
+    const { repos: own = [], orgs = {}, ...meta } = await doc<Meta>('project', join(dir, 'meta.json'))
+    const refs = [...own, ...Object.entries(orgs).flatMap(([o, names]) => names.map((n) => `${o}/${n}`))]
+    const lost = refs.filter((r) => !byId.has(r))
+    if (lost.length) throw new Fault('invalid', `projects/${slug}/meta.json: unknown repo ${lost.join(', ')}`)
     const a = await assets(join(dir, 'assets'))
-    if (a.icon) files.set(`${slug}/icon`, join(dir, 'assets', a.icon))
-    if (a.cover) files.set(`${slug}/cover`, join(dir, 'assets', a.cover))
-    for (const s of a.shots) files.set(`${slug}/shots/${s}`, join(dir, 'assets', 'shots', s))
-    projects.push({ slug, ...meta, about: await about(dir), assets: a })
+    keep(`projects/${slug}`, join(dir, 'assets'), a)
+    projects.push({ slug, ...meta, repos: refs.map((r) => byId.get(r)!), about: await about(dir), assets: a })
   }
 
   const top = join(root, 'projects', 'featured.json')
@@ -110,7 +158,7 @@ async function load(root: string): Promise<Snap> {
     protocols.push({ ...meta, topics: await md(dir), stack: await md(join(dir, 'stack')) })
   }
 
-  return { me, projects, featured, protocols, files }
+  return { me, projects, featured, protocols, repos, files }
 }
 
 async function about(dir: string) {

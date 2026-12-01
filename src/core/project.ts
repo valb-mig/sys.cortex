@@ -1,4 +1,5 @@
 import type { Visibility } from './access.ts'
+import type { Repo } from './repo.ts'
 import type { Text } from './text.ts'
 
 export type Os = 'linux' | 'windows' | 'macos' | 'android' | 'ios'
@@ -21,8 +22,7 @@ export type Project = {
   status: 'idea' | 'active' | 'paused' | 'done' | 'archived'
   visibility: Visibility
   started?: string
-  repo?: string
-  stack?: string[]
+  repos: Repo[]
   tags?: string[]
   links?: Record<string, string>
   targets?: Target[]

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../../schema/github.json",
+  "id": "R_tool",
+  "topics": [],
+  "languages": {
+    "Rust": 1200
+  },
+  "stars": 3,
+  "forks": 0,
+  "watchers": 1,
+  "issues": 0,
+  "archived": false,
+  "created": "2026-01-02T03:04:05Z",
+  "description": "A tool",
+  "release": {
+    "tag": "v1.0.0",
+    "at": "2026-02-01T00:00:00Z"
+  },
+  "ci": "success"
+}

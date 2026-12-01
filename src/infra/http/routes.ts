@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { Reader } from '../../app/reader.ts'
-import { view, type Url } from '../../app/view.ts'
+import { repo, view, type Url } from '../../app/view.ts'
 import type { Project } from '../../core/project.ts'
 import type { Protocol } from '../../core/protocol.ts'
 import { client } from './auth.ts'
@@ -12,6 +12,7 @@ const FILE = { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$' }
 const TYPES: Record<string, string> = { '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg' }
 
 type Slug = { Params: { slug: string } }
+type Rest = { Params: { '*': string } }
 type Shot = { Params: { slug: string; file: string } }
 type Name = { Params: { name: string } }
 type Topic = { Params: { name: string; topic: string } }
@@ -21,7 +22,7 @@ const params = (p: Record<string, object>) => ({
   schema: { params: { type: 'object', properties: p, required: Object.keys(p), additionalProperties: false } },
 })
 
-const url: Url = (slug, key) => `/projects/${slug}/${key}`
+const url: Url = (at, key) => `/${at}/${key}`
 
 const project = (p: Project) => view(p, url)
 
@@ -45,6 +46,8 @@ export function routes(app: FastifyInstance, r: Reader) {
   app.get<Shot>('/projects/:slug/shots/:file', params({ slug: ID, file: FILE }), (req, reply) =>
     file(reply, r.asset(client(req), req.params.slug, 'shots', req.params.file)),
   )
+  app.get('/repos', (req) => r.repos(client(req)).map((x) => repo(x, url)))
+  app.get<Rest>('/repos/*', (req, reply) => file(reply, r.file(client(req), req.params['*'])))
   app.get<Name>('/live/:name', params({ name: ID }), (req) => r.live(client(req), req.params.name))
   app.get('/protocols', (req) => r.protocols(client(req)).map(summary))
   app.get<Name>('/protocols/:name', params({ name: ID }), (req) => r.protocol(client(req), req.params.name))

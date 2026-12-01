@@ -22,8 +22,13 @@ test('holds only public data, with absolute asset urls', async () => {
     'projects/alpha/icon.svg',
     'projects/alpha/shots/01-home.png',
     'projects/alpha/shots/02-list.webp',
+    'repos.json',
+    'repos/ada-tool/icon.svg',
   ])
   for (const [k, b] of t) assert.ok(!k.includes('beta') && !text(b).includes('beta'), k)
+  for (const [k, b] of t) assert.ok(!k.includes('secret') && !text(b).includes('secret'), k)
+  assert.deepEqual(JSON.parse(text(t.get('repos.json'))).map((r: { name: string }) => r.name).sort(), ['ada-tool', 'alpha-web'])
+  assert.equal(JSON.parse(text(t.get('repos.json'))).find((r: { name: string }) => r.name === 'ada-tool').assets.icon, `${BASE}repos/ada-tool/icon.svg`)
 
   const json = (k: string) => JSON.parse(text(t.get(k)))
   assert.equal(json('me.json').name, 'Ada')

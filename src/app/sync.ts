@@ -1,11 +1,13 @@
 import { basename } from 'node:path'
 import { event } from '../core/event.ts'
 import type { Bus, Store } from '../core/port.ts'
+import { MARKS } from '../core/repo.ts'
 
 export const subject = (path: string): string[] => {
-  const [head = '', a, b] = path.split('/')
+  const [head = '', a, b, c] = path.split('/')
   if (head === 'projects' && a) return ['projects', a.replace(/\.json$/, '')]
   if (head === 'development' && a === 'protocol' && b) return ['protocols', b]
+  if (head === 'repos' && b) return c && !MARKS.includes(c) ? ['repos', b, c] : ['repos', b]
   return [head.replace(/\.json$/, '')]
 }
 

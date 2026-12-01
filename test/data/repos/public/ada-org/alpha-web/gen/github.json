@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../../../schema/github.json",
+  "id": "R_web",
+  "topics": [],
+  "languages": {
+    "TypeScript": 900
+  },
+  "stars": 3,
+  "forks": 0,
+  "watchers": 1,
+  "issues": 0,
+  "archived": false,
+  "created": "2026-01-02T03:04:05Z"
+}
