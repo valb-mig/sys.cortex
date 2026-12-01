@@ -48,6 +48,9 @@ main() {
 
   if [ -n "${CORTEX_PUBLIC_REPO:-}" ]; then public "$conf" "$state"; fi
 
+  printf '#!/bin/sh\nexec %s --env-file=%s %s "$@"\n' "$(command -v node)" "$conf/env" "$dir/src/cli.ts" >"$bin/cortex"
+  chmod 755 "$bin/cortex"
+
   sed -e "s#__BIN__#$bin#" -e "s#__CONF__#$conf#" "$dir/deploy/sys-cortex-nats.service" >"$units/sys-cortex-nats.service"
   sed -e "s#__DIR__#$dir#" -e "s#__CONF__#$conf#" -e "s#__NODE__#$(command -v node)#" "$dir/deploy/sys-cortex.service" >"$units/sys-cortex.service"
   systemctl --user daemon-reload
