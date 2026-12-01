@@ -9,6 +9,7 @@ The nervous system of a personal data folder. sys.cortex serves a [data.cortex](
 - Loads the data folder into memory and validates every file against the folder's own JSON Schemas. A broken file never replaces the last good copy.
 - Serves it over HTTP on `127.0.0.1`, one token per client. Private projects only reach clients marked private.
 - Publishes `cortex.read.<subject>` for every read, with the client name, and `cortex.changed.<subject>` when a file changes. Events are kept for 30 days in the `CORTEX` JetStream stream.
+- Optionally keeps a public copy in a git repository, for public sites that should never reach the API or the broker.
 
 ## Install
 
@@ -68,6 +69,30 @@ Restart after editing: `systemctl --user restart sys-cortex`.
 ```
 
 Subjects map to topics one part per token, with dots escaped: `projects/social.grid` is `cortex.read.projects.social_grid`.
+
+## Public copy
+
+When `CORTEX_PUBLIC_REPO` is set, every commit in the data folder publishes its public part to that repository, served as static files (GitHub Pages, for example). Only what is committed goes out, never work in progress, and only public projects. Protocols stay private.
+
+```
+me.json                  profile, links, stack and about
+projects.json            public projects
+featured.json            featured projects, in order
+projects/<slug>.json     one project, same shape as the API
+projects/<slug>/…        icon, cover and shots
+```
+
+Asset URLs are absolute, built from `CORTEX_PUBLIC_URL`. Each publish force-pushes a single commit, so the repository holds no history: a project made private is gone on the next publish. Nothing is pushed when the public part did not change, failed pushes retry after 1, 5 and 15 minutes, and every publish fires `cortex.published.public`.
+
+Setup, with an empty repository already created:
+
+```sh
+CORTEX_PUBLIC_REPO=git@github.com:<you>/<repo>.git \
+CORTEX_PUBLIC_URL=https://<you>.github.io/<repo>/ \
+deploy/install.sh
+```
+
+The installer creates an SSH key in `~/.config/sys-cortex/public.key`, pins GitHub's host keys and prints the public key. Add it to the repository as a deploy key with write access: it reaches that repository only.
 
 ## Data
 
