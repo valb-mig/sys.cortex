@@ -23,10 +23,26 @@ const json = (at: string, v: unknown) =>
   `${JSON.stringify({ $schema: `${'../'.repeat(at.split('/').length + 2)}schema/github.json`, ...(v as object) }, null, 2)}\n`
 
 export class Gen implements Disk {
+  #root: string
   #repos: string
 
   constructor(root: string) {
+    this.#root = root
     this.#repos = join(root, 'repos')
+  }
+
+  async projects() {
+    const out = []
+    for (const slug of await dirs(join(this.#root, 'projects'))) {
+      const at = `projects/${slug}/meta.json`
+      const text = await readFile(join(this.#root, at), 'utf8').catch(() => undefined)
+      if (text !== undefined) out.push({ at, text })
+    }
+    return out
+  }
+
+  async put(at: string, text: string) {
+    await writeFile(join(this.#root, at), text)
   }
 
   async scan(): Promise<Local[]> {

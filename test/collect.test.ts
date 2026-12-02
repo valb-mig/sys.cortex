@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { collect, plan } from '../src/app/collect.ts'
+import { collect, plan, retarget } from '../src/app/collect.ts'
 import type { Hub } from '../src/core/port.ts'
 import type { Github, Remote } from '../src/core/repo.ts'
 import { Store } from '../src/infra/fs/store.ts'
 import { Gen } from '../src/infra/fs/gen.ts'
 import { Commit } from '../src/infra/git/commit.ts'
-import { ALONE, repo, sh } from './kit.ts'
+import { checkout } from '../src/infra/git/head.ts'
+import { ALONE, repo, sh, temp } from './kit.ts'
 
 const gh = (id: string, stars = 0): Github => ({
   id,
@@ -80,6 +81,7 @@ test('collects into the data folder, commits only what it wrote, and only when i
     const first = await collect(hub, 'ada', ['ada-org'], new Gen(c.dir), git)
     assert.equal(first.repos, 3)
     assert.equal(first.committed, true)
+    assert.equal(first.pushed, false)
     assert.equal(await sh(c.dir, 'log', '-1', '--format=%s'), 'chore: atualiza dados do github nos repos')
     assert.equal(await sh(c.dir, 'status', '--porcelain'), 'M me/about.pt.md')
     const tool = JSON.parse(await readFile(join(c.dir, 'repos/public/ada-tool/gen/github.json'), 'utf8'))
@@ -143,6 +145,90 @@ test('drops data of a repo that left github and refuses to commit over staged wo
     assert.equal(await exists(join(c.dir, 'repos/public/ada-tool/meta.json')), true)
     assert.equal(await sh(c.dir, 'status', '--porcelain'), '?? notes/')
   } finally {
+    await c.drop()
+  }
+})
+
+test('retargets a renamed repo only inside the refs of the same owner', () => {
+  const own = '{\n  "name": "x",\n  "repos": ["old-tool", "old"],\n  "tags": ["old"]\n}\n'
+  assert.equal(retarget(own, { name: 'old' }, { name: 'new' }), '{\n  "name": "x",\n  "repos": ["old-tool", "new"],\n  "tags": ["old"]\n}\n')
+  const org = '{\n  "repos": ["web"],\n  "orgs": {\n    "acme": ["web", "api"],\n    "beta": ["web"]\n  }\n}\n'
+  assert.equal(
+    retarget(org, { org: 'beta', name: 'web' }, { org: 'beta', name: 'site' }),
+    '{\n  "repos": ["web"],\n  "orgs": {\n    "acme": ["web", "api"],\n    "beta": ["site"]\n  }\n}\n',
+  )
+  assert.equal(retarget(org, { name: 'web' }, { org: 'acme', name: 'web' }), undefined)
+  assert.equal(retarget(own, { name: 'ghost' }, { name: 'new' }), undefined)
+})
+
+const committed = async (dir: string) => {
+  const t = await temp()
+  try {
+    return await Store.open(await checkout(dir, join(t.dir, 'head')))
+  } finally {
+    await t.drop()
+  }
+}
+
+test('follows a rename on github into the folder and the projects that point to it', async () => {
+  const c = await repo()
+  try {
+    const hub = fake({
+      ada: [
+        { name: 'ada-kit', private: false, github: gh('R_tool') },
+        { name: 'alpha.secret', private: true, github: gh('R_secret') },
+      ],
+      'ada-org': [{ name: 'alpha-site', private: false, github: gh('R_web') }],
+    })
+    const r = await collect(hub, 'ada', ['ada-org'], new Gen(c.dir), new Commit(c.dir, ALONE, (d) => Store.open(d)))
+    assert.equal(r.renamed, 2)
+    assert.equal(r.committed, true)
+    assert.equal(await sh(c.dir, 'status', '--porcelain'), '')
+    const meta = JSON.parse(await readFile(join(c.dir, 'projects/alpha/meta.json'), 'utf8'))
+    assert.deepEqual(meta.repos, ['ada-kit', 'alpha.secret'])
+    assert.deepEqual(meta.orgs, { 'ada-org': ['alpha-site'] })
+    assert.equal(await exists(join(c.dir, 'repos/public/ada-kit/assets/icon.svg')), true)
+    const s = await committed(c.dir)
+    assert.deepEqual(s.projects().find((p) => p.slug === 'alpha')!.repos.map((x) => x.name), ['ada-kit', 'alpha.secret', 'alpha-site'])
+  } finally {
+    await c.drop()
+  }
+})
+
+test('refuses to commit a result that would break a project, and says why', async () => {
+  const c = await repo()
+  try {
+    const hub = fake({
+      ada: [{ name: 'alpha.secret', private: true, github: gh('R_secret') }],
+      'ada-org': [
+        { name: 'alpha-web', private: false, github: gh('R_web') },
+        { name: 'ada-tool', private: false, github: gh('R_tool') },
+      ],
+    })
+    const run = collect(hub, 'ada', ['ada-org'], new Gen(c.dir), new Commit(c.dir, ALONE, (d) => Store.open(d)))
+    await assert.rejects(run, (e: Error) => /not committed/.test(e.message) && /ada-tool is now ada-org\/ada-tool on GitHub/.test(e.message))
+    assert.equal(await sh(c.dir, 'rev-list', '--count', 'HEAD'), '1')
+    assert.equal(await sh(c.dir, 'diff', '--cached', '--name-only'), '')
+    await committed(c.dir)
+  } finally {
+    await c.drop()
+  }
+})
+
+test('pushes after committing when the branch has an upstream', async () => {
+  const c = await repo()
+  const t = await temp()
+  try {
+    const bare = join(t.dir, 'data.git')
+    await sh(t.dir, 'init', '-q', '--bare', '-b', 'main', bare)
+    await sh(c.dir, 'remote', 'add', 'origin', bare)
+    await sh(c.dir, 'push', '-q', '-u', 'origin', 'main')
+    const hub = fake({ ada: [{ name: 'ada-tool', private: false, github: gh('R_tool', 9) }], 'ada-org': [] })
+    const r = await collect(hub, 'ada', ['ada-org'], new Gen(c.dir), new Commit(c.dir, ALONE))
+    assert.equal(r.pushed, true)
+    assert.equal(await sh(bare, 'rev-parse', 'main'), await sh(c.dir, 'rev-parse', 'HEAD'))
+  } finally {
+    await t.drop()
     await c.drop()
   }
 })

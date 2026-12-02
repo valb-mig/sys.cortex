@@ -16,11 +16,11 @@ export function head(root: string, done: () => void, fail: (e: unknown) => void,
   return watch(join(root, '.git'), () => void check(), wait, [])
 }
 
-export async function checkout(root: string, dir: string) {
+export async function checkout(root: string, dir: string, ref = 'HEAD') {
   await rm(dir, { recursive: true, force: true })
   await mkdir(dir, { recursive: true })
   await new Promise<void>((ok, no) => {
-    const src = spawn('git', ['archive', '--format=tar', 'HEAD'], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] })
+    const src = spawn('git', ['archive', '--format=tar', ref], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] })
     const tar = spawn('tar', ['-x', '-C', dir], { stdio: ['pipe', 'ignore', 'inherit'] })
     src.stdout.pipe(tar.stdin)
     let left = 2

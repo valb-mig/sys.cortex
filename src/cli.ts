@@ -1,5 +1,6 @@
 import { DeliverPolicy, jetstream } from '@nats-io/jetstream'
 import { connect } from '@nats-io/transport-node'
+import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { styleText } from 'node:util'
@@ -8,6 +9,7 @@ import type { Event } from './core/event.ts'
 import { DATA, GITHUB, NATS } from './env.ts'
 import { filter, line, plain } from './infra/cli/tail.ts'
 import { Gen } from './infra/fs/gen.ts'
+import { Store } from './infra/fs/store.ts'
 import { Commit } from './infra/git/commit.ts'
 import { Hub, token } from './infra/github/hub.ts'
 
@@ -32,13 +34,24 @@ async function tail(args: string[]) {
   for await (const m of await c.consume()) console.log(line(m.json<Event>(), paint))
 }
 
-const DRY = { ready: async () => {}, commit: async () => false }
+const DRY = { ready: async () => {}, commit: async () => false, push: async () => false }
+
+const notify = (text: string) =>
+  new Promise<void>((ok) => execFile('notify-send', ['-a', 'sys.cortex', '-u', 'critical', 'cortex collect', text], () => ok()))
 
 async function collect(args: string[]) {
   const { handle } = JSON.parse(await readFile(join(DATA, 'me', 'meta.json'), 'utf8')) as { handle: string }
-  const git = args.includes('--no-commit') ? DRY : new Commit(DATA)
-  const r = await run(new Hub(await token(GITHUB.token)), handle, GITHUB.orgs, new Gen(DATA), git)
-  console.log(`${r.repos} repos, ${r.touched} changed, ${r.moved} moved, ${r.dropped} gone${r.committed ? ', committed' : ''}`)
+  const git = args.includes('--no-commit') ? DRY : new Commit(DATA, {}, (dir) => Store.open(dir))
+  try {
+    const r = await run(new Hub(await token(GITHUB.token)), handle, GITHUB.orgs, new Gen(DATA), git)
+    const done = [r.committed && 'committed', r.pushed && 'pushed'].filter(Boolean).join(', ')
+    console.log(`${r.repos} repos, ${r.touched} changed, ${r.moved} moved, ${r.renamed} renamed, ${r.dropped} gone${done ? `, ${done}` : ''}`)
+    if (r.warning) console.warn(r.warning)
+  } catch (e) {
+    console.error((e as Error).message)
+    await notify((e as Error).message)
+    process.exitCode = 1
+  }
 }
 
 const [cmd, ...args] = process.argv.slice(2)
