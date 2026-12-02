@@ -120,9 +120,9 @@ The installer creates an SSH key in `~/.config/sys-cortex/public.key`, pins GitH
 
 `cortex collect` reads every repo you own, plus those of the orgs in `CORTEX_GITHUB_ORGS` (comma separated), in one GraphQL query per owner, and writes `repos/<public|private>/[<org>/]<repo>/gen/github.json`: stars, forks, watchers, open issues, license, languages in bytes, topics, latest release and CI state of the default branch. Forks and repos whose name starts with a dot are left out.
 
-GitHub decides public or private: when a repo flips, or is renamed or moved between your accounts, its whole folder moves with it, hand files and images included. A repo gone from GitHub loses its `gen/` data and keeps whatever you wrote by hand.
+GitHub decides public or private: when a repo flips, or is renamed or moved between your accounts, its whole folder moves with it, hand files and images included. A rename also follows into the projects that point to the repo. A repo gone from GitHub loses its `gen/` data and keeps whatever you wrote by hand.
 
-It then commits only the paths it touched, so the public copy follows, and refuses to run while the data folder has staged changes. `--no-commit` writes without committing. The token is `CORTEX_GH_TOKEN`, or `gh auth token` when unset. The installer adds a daily timer: `systemctl --user list-timers sys-cortex-collect`.
+It then commits only the paths it touched, so the public copy follows, and pushes when the branch has an upstream. Before committing it checks the result against the schemas: if a project would point to a repo that is no longer there (a repo moved to another owner, say), nothing is committed, the unit fails and a desktop notification says which repo moved. It refuses to run while the data folder has staged changes. `--no-commit` writes without committing. The token is `CORTEX_GH_TOKEN`, or `gh auth token` when unset. The installer adds a daily timer: `systemctl --user list-timers sys-cortex-collect`.
 
 ## Live
 
